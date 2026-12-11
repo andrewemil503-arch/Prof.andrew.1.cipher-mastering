@@ -48,6 +48,7 @@ button.go{background:var(--ac);color:var(--on);border:0;font-weight:600;padding:
 .steps{list-style:none;padding:0;margin:8px 0;counter-reset:s}
 .steps li{counter-increment:s;position:relative;padding-inline-start:40px;margin:14px 0;min-height:28px}
 .steps li::before{content:counter(s);position:absolute;inset-inline-start:0;top:0;width:28px;height:28px;border-radius:9px;background:color-mix(in srgb,var(--c,var(--ac)) 15%,var(--card));color:var(--c,var(--ac));display:grid;place-items:center;font-size:13px;font-weight:700}
+.steps li pre{margin:8px 0 0;font-size:13.5px}.dm{border-left:3px solid var(--c,var(--ac));border-radius:4px 12px 12px 4px}
 .az{display:flex;gap:4px;overflow-x:auto;padding:10px 0 2px;direction:ltr;scrollbar-width:thin}
 .az span{flex:none;min-width:34px;text-align:center;font-size:12px;color:var(--mut);background:var(--bg);border-radius:8px;padding:3px 0;line-height:1.3}.az b{display:block;color:var(--tx);font-size:14px}
 details.ref{margin-top:14px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 14px}
@@ -165,6 +166,66 @@ function gen(c){
   return{P,C,ctx:`<pre>K = [${a} ${b}]\n    [${cc} ${d}]</pre>`,ex:e.join('\n')+`\ndet=${det}, det⁻¹=${di}, K⁻¹=[${inv[0]} ${inv[1]}; ${inv[2]} ${inv[3]}]`}}
 }
 
+const TB='A B C D E F G H I J K L M N O P Q R S T U V W X Y Z\nQ W E R T Y U I O P A S D F G H J K L Z X C V B N M';
+const GR='M O N A R\nC H Y B D\nE F G I K\nL P Q S T\nU V W X Z\n(key = MONARCHY)';
+const SD={
+mono:[
+['Write the key table: the normal alphabet on top, the key letters under it.','Take the first plain letter (H) and find it in the top row.','Look straight down and write the letter under it (I).','Do the same for every plain letter.','Join all the new letters. That is the cipher text.'],
+['Write the same key table.','Take the first cipher letter (I) and find it in the BOTTOM row.','Look straight up and write the letter above it (H).','Do the same for every cipher letter.','Join the letters. That is the plain text.'],
+['اكتب جدول الـ key: الحروف العادية فوق، وتحتها حروف الـ key.','خد أول حرف من النص الأصلي (H) ودوّر عليه في الصف اللي فوق.','انزل لتحته على طول واكتب الحرف اللي تحته (I).','اعمل نفس الحاجة مع كل حرف.','اجمع الحروف الجديدة، ودا الـ cipher text.'],
+['اكتب نفس جدول الـ key.','خد أول حرف من الـ cipher (I) ودوّر عليه في الصف اللي تحت.','اطلع لفوقه على طول واكتب الحرف اللي فوقه (H).','اعمل نفس الحاجة مع كل حرف.','اجمع الحروف، ودا النص الأصلي.'],
+[TB,'H is in the top row','H → I','H→I  E→T  L→S  L→S  O→G','ITSSG'],
+[TB,'I is in the bottom row','I → H','I→H  T→E  S→L  S→L  G→O','HELLO']],
+poly:[
+['Write the plain text. Under it, write the shifts and repeat them until the end.','Turn each letter into a number (A=0 … Z=25).','Add each shift to the number above it.','If a result is 26 or more, subtract 26.','Turn the numbers back into letters. That is the cipher text.'],
+['Write the cipher text. Under it, write the same shifts and repeat them.','Turn each letter into a number.','Subtract each shift from the number above it.','If a result is negative, add 26.','Turn the numbers back into letters. That is the plain text.'],
+['اكتب النص الأصلي، وتحته اكتب أرقام الزحزحة وكررها لحد آخر النص.','حوّل كل حرف لرقم (A=0 … Z=25).','اجمع كل رقم زحزحة مع رقم الحرف اللي فوقه.','لو الناتج 26 أو أكتر، اطرح 26.','حوّل الأرقام لحروف تاني، ودا الـ cipher text.'],
+['اكتب الـ cipher، وتحته نفس أرقام الزحزحة وكررها.','حوّل كل حرف لرقم.','اطرح كل رقم زحزحة من رقم الحرف اللي فوقه.','لو الناتج سالب، زوّد 26.','حوّل الأرقام لحروف، ودا النص الأصلي.'],
+['H E L L O\n3 1 4 3 1','7 4 11 11 14','7+3=10  4+1=5  11+4=15  11+3=14  14+1=15','Example: 24+5=29 → 29−26=3','10 5 15 14 15 → K F P O P'],
+['K F P O P\n3 1 4 3 1','10 5 15 14 15','10−3=7  5−1=4  15−4=11  14−3=11  15−1=14','Example: 2−5=−3 → −3+26=23','7 4 11 11 14 → H E L L O']],
+play:[
+['Build the 5×5 grid: write the key first (skip repeated letters), then the rest of the alphabet. I and J share one box.','Split the text into pairs of two letters.','Fix the pairs: two equal letters in one pair → put X between them. One letter left alone at the end → add X.','Find both letters of the pair in the grid. Then use ONE of the 3 rules below.','Same row → take the letter on the RIGHT of each one (after the last, go back to the first).','Same column → take the letter BELOW each one (after the bottom, go back to the top).','Rectangle → each letter takes the letter in its OWN row, but in the column of the other letter.','Do all the pairs and join them. That is the cipher text.'],
+['Build the same 5×5 grid.','Split the cipher text into pairs.','Find both letters of the pair in the grid. Then use ONE of the 3 rules below.','Same row → take the letter on the LEFT of each one (before the first, go to the last).','Same column → take the letter ABOVE each one (above the top, go to the bottom).','Rectangle → same as encrypting: each letter takes the letter in its OWN row, in the column of the other letter.','Join all the pairs. Remove the extra X if it makes no sense.'],
+['ابني جدول 5×5: اكتب الـ key الأول (من غير ما تكرر حرف)، وبعدين باقي الحروف بالترتيب. الـ I والـ J في خانة واحدة.','قسّم النص أزواج، كل زوج حرفين.','صلّح الأزواج: لو الحرفين زي بعض في زوج، حط X بينهم. ولو فاضل حرف لوحده في الآخر، زوّد X.','دوّر على حرفين الزوج في الجدول، وبعدين استخدم واحدة من 3 قواعد.','نفس الصف ← خد الحرف اللي على يمين كل حرف (بعد آخر حرف ارجع لأول حرف).','نفس العمود ← خد الحرف اللي تحت كل حرف (بعد آخر حرف تحت ارجع لأول حرف فوق).','مستطيل ← كل حرف ياخد الحرف اللي في صفه هو، بس في عمود الحرف التاني.','اعمل كل الأزواج واجمعهم، ودا الـ cipher text.'],
+['ابني نفس جدول 5×5.','قسّم الـ cipher أزواج.','دوّر على حرفين الزوج في الجدول، وبعدين استخدم واحدة من 3 قواعد.','نفس الصف ← خد الحرف اللي على شمال كل حرف (قبل أول حرف روح لآخر حرف).','نفس العمود ← خد الحرف اللي فوق كل حرف (فوق أول حرف روح لآخر حرف تحت).','مستطيل ← زي التشفير بالظبط: كل حرف ياخد الحرف اللي في صفه هو، في عمود الحرف التاني.','اجمع الأزواج، وامسح الـ X الزيادة لو مالهاش معنى.'],
+[GR,'HELLO → HE | LL | O\n(then fix → HE LX LO)','HE  LL  O → HE  LX  LO','H and E: different row and column','M O → O N','O H → H F','H E → C F','CF SU PM → CFSUPM'],
+[GR,'CFSUPM → CF  SU  PM','C and F: different row and column','O N → M O','H F → O H','C F → H E','HE LX LO → HELXLO → HELLO']],
+rail:[
+['Choose the depth = the number of rails (rows). Here: 2.','Write the letters in a zigzag: 1st letter on row 1, 2nd on row 2, 3rd on row 1, and so on.','Read row 1 from left to right.','Then read row 2 from left to right.','Join the two parts. That is the cipher text.'],
+['Count the letters and use the same depth. Here: 6 letters, depth 2.','Draw the zigzag with dots and count how many dots are on each row.','Cut the cipher text: the first part goes to row 1, the next part to row 2.','Fill the zigzag row by row.','Read the zigzag from left to right (top, bottom, top, bottom ...). That is the plain text.'],
+['اختار الـ depth = عدد السكك (الصفوف). هنا: 2.','اكتب الحروف zigzag: أول حرف في الصف الأول، التاني في الصف التاني، التالت في الأول، وهكذا.','اقرا الصف الأول من الشمال لليمين.','وبعدين اقرا الصف التاني.','اجمع الجزئين، ودا الـ cipher text.'],
+['عد الحروف واستخدم نفس الـ depth. هنا: 6 حروف و depth = 2.','ارسم الـ zigzag بنقط، وعد كام نقطة في كل صف.','قسّم الـ cipher: الجزء الأول للصف الأول، والجزء اللي بعده للصف التاني.','املا الـ zigzag صف صف.','اقرا الـ zigzag من الشمال لليمين (فوق، تحت، فوق، تحت ...). ودا النص الأصلي.'],
+['MEETME\ndepth = 2','M . E . M .\n. E . T . E','MEM','ETE','MEM + ETE = MEMETE'],
+['MEMETE = 6 letters\ndepth = 2','x . x . x .\n. x . x . x\nrow 1 = 3, row 2 = 3','MEM | ETE','M . E . M .\n. E . T . E','M E E T M E → MEETME']],
+row:[
+['Look at the key. It has 3 numbers, so the table has 3 columns. Write the key above the columns.','Write the text in rows, 3 letters per row. If the last row is not full, add X.','Read the column that has key 1 from top to bottom.','Then read the column that has key 2.','Then the column that has key 3.','Join the parts. That is the cipher text.'],
+['Count: 9 letters ÷ 3 columns = 3 letters in each column.','Cut the cipher text into 3 parts.','Write part 1 under key 1, part 2 under key 2, part 3 under key 3 (each part goes DOWN a column).','Read the table row by row. That is the plain text.'],
+['بص على الـ key: فيه 3 أرقام يبقى الجدول 3 أعمدة. اكتب الـ key فوق الأعمدة.','اكتب النص في صفوف، 3 حروف في كل صف. لو آخر صف مش كامل زوّد X.','اقرا العمود اللي رقمه 1 من فوق لتحت.','وبعدين اقرا العمود اللي رقمه 2.','وبعدين العمود اللي رقمه 3.','اجمع الأجزاء، ودا الـ cipher text.'],
+['عد: 9 حروف ÷ 3 أعمدة = 3 حروف في كل عمود.','قسّم الـ cipher 3 أجزاء.','اكتب الجزء الأول تحت رقم 1، والتاني تحت رقم 2، والتالت تحت رقم 3 (كل جزء بينزل في عمود).','اقرا الجدول صف صف، ودا النص الأصلي.'],
+['key = 3 1 2','3 1 2\nA T T\nA C K\nN O W','key 1 → T C O','key 2 → T K W','key 3 → A A N','TCO + TKW + AAN = TCOTKWAAN'],
+['9 ÷ 3 = 3','TCOTKWAAN → TCO | TKW | AAN','3 1 2\nA T T\nA C K\nN O W','ATT ACK NOW → ATTACKNOW']],
+vern:[
+['Write the message bits.','Write the key bits under them. The key must have the same length.','Compare each pair of bits (XOR): same → 0, different → 1.','Write the result. That is the cipher text.'],
+['Write the cipher bits.','Write the SAME key under them.','XOR each pair again: same → 0, different → 1.','Write the result. It is the original message.'],
+['اكتب bits الرسالة.','اكتب bits الـ key تحتها. لازم يكون بنفس الطول.','قارن كل خانتين (XOR): زي بعض → 0، مختلفين → 1.','اكتب الناتج، ودا الـ cipher.'],
+['اكتب bits الـ cipher.','اكتب نفس الـ key تحتها.','اعمل XOR تاني: زي بعض → 0، مختلفين → 1.','اكتب الناتج، ودي الرسالة الأصلية.'],
+['1 0 1 1','1 0 1 1\n0 1 1 0','1⊕0=1   0⊕1=1   1⊕1=0   1⊕0=1','1 1 0 1'],
+['1 1 0 1','1 1 0 1\n0 1 1 0','1⊕0=1   1⊕1=0   0⊕1=1   1⊕0=1','1 0 1 1']],
+hill:[
+['Turn the letters into numbers and split them into pairs. Each pair is one column.','Write the key matrix K.','Multiply K by the first pair: first row × pair, then second row × pair.','Take mod 26: subtract 26 again and again until the number is less than 26.','Turn the two numbers into letters.','Repeat for the next pair, then join all the letters.'],
+['Find the determinant: det = a·d − b·c (mod 26).','Find det⁻¹: the number x that makes det · x mod 26 = 1.','Make the adjugate: swap a and d, and change the signs of b and c.','Multiply the adjugate by det⁻¹ and take mod 26. This is K⁻¹.','Turn the cipher into number pairs and multiply K⁻¹ by each pair, then mod 26 (same as encryption).','Turn the numbers into letters and join them.'],
+['حوّل الحروف لأرقام وقسمها أزواج. كل زوج بيبقى عمود.','اكتب مصفوفة الـ key (K).','اضرب K في الزوج الأول: الصف الأول × الزوج، وبعدين الصف التاني × الزوج.','خد mod 26: اطرح 26 مرة ورا مرة لحد ما الرقم يبقى أقل من 26.','حوّل الرقمين لحروف.','كرر مع الزوج اللي بعده، وبعدين اجمع كل الحروف.'],
+['هات الـ determinant: det = a·d − b·c (mod 26).','هات det⁻¹: الرقم x اللي يخلي det · x mod 26 = 1.','اعمل الـ adjugate: بدّل a مع d، وغيّر إشارة b و c.','اضرب الـ adjugate في det⁻¹ وخد mod 26. دا K⁻¹.','حوّل الـ cipher لأزواج أرقام واضرب K⁻¹ في كل زوج وخد mod 26 (زي التشفير بالظبط).','حوّل الأرقام لحروف واجمعها.'],
+['H E L P → (7,4)  (11,15)','K = [3 3 ; 2 5]','3·7+3·4 = 33\n2·7+5·4 = 34','33−26 = 7\n34−26 = 8','7 → H   8 → I','3·11+3·15 = 78 → 0 → A\n2·11+5·15 = 97 → 19 → T\nHI + AT = HIAT'],
+['det = 3·5 − 3·2 = 9','9·3 = 27 → 27 mod 26 = 1\ndet⁻¹ = 3','[5 −3 ; −2 3]','3 × [5 −3 ; −2 3] = [15 −9 ; −6 9]\n−9+26 = 17, −6+26 = 20\nK⁻¹ = [15 17 ; 20 9]','H I → (7,8)\n15·7+17·8 = 241 → 241 mod 26 = 7\n20·7+9·8 = 212 → 212 mod 26 = 4','7 → H   4 → E\n(next pair gives L P) → HELP']],
+vig:[
+['Write the plain text. Under it, write the key word and repeat it until the end.','Turn every letter into a number (A=0 … Z=25).','Add each key number to the number above it.','If a result is 26 or more, subtract 26.','Turn the numbers back into letters. That is the cipher text.'],
+['Write the cipher text. Under it, write the same key word and repeat it.','Turn every letter into a number.','Subtract each key number from the number above it.','If a result is negative, add 26.','Turn the numbers back into letters. That is the plain text.'],
+['اكتب النص الأصلي، وتحته اكتب كلمة الـ key وكررها لحد آخر النص.','حوّل كل حرف لرقم (A=0 … Z=25).','اجمع كل رقم من الـ key مع رقم الحرف اللي فوقه.','لو الناتج 26 أو أكتر، اطرح 26.','حوّل الأرقام لحروف تاني، ودا الـ cipher text.'],
+['اكتب الـ cipher، وتحته نفس كلمة الـ key وكررها.','حوّل كل حرف لرقم.','اطرح كل رقم من الـ key من رقم الحرف اللي فوقه.','لو الناتج سالب، زوّد 26.','حوّل الأرقام لحروف، ودا النص الأصلي.'],
+['H E L L O\nK E Y K E','7 4 11 11 14\n10 4 24 10 4','7+10=17  4+4=8  11+24=35  11+10=21  14+4=18','35−26 = 9','17 8 9 21 18 → R I J V S'],
+['R I J V S\nK E Y K E','17 8 9 21 18\n10 4 24 10 4','17−10=7  8−4=4  9−24=−15  21−10=11  18−4=14','−15+26 = 11','7 4 11 11 14 → H E L L O']]};
+C.forEach(c=>{const d=SD[c.id];c.en.e=d[0];c.en.d=d[1];c.ar.e=d[2];c.ar.d=d[3];c.v={e:d[4],d:d[5]}});
 const T={
 en:{learn:'Learn',practice:'Practice',all:'All',mixed:'Mixed',enc:'Encrypt',dec:'Decrypt',check:'Check',hint:'Hint',show:'Show answer',next:'Next question →',ans:'Your answer',ok:'Correct!',correct:'✓ Correct!',wrong:'✗ Not quite',answer:'Answer',plain:'Plaintext',cipher:'Ciphertext',score:'Score',streak:'Streak',best:'Best',mast:'Mastered = 5 correct in a row with no hints.',allm:'All ciphers mastered!',say:'Say:',cont:'Continue',pt:'Practice this cipher →',starts:'Answer starts with:',rev:'(These steps are for encryption. Reverse them to decrypt.)',reset:'Reset progress',mastery:'Mastery',gotit:'Mark as learned',learned:'Learned ✓',rv:'Review this cipher',ref:'Letter ↔ number cheat sheet',lp:'learned',keyl:'Key',sure:'Tap again to confirm',stp:'Show steps'},
 ar:{learn:'مذاكرة',practice:'تمرين',all:'الكل',mixed:'مختلط',enc:'تشفير',dec:'فك تشفير',check:'تأكد',hint:'تلميح',show:'اعرض الإجابة',next:'السؤال اللي بعده ←',ans:'إجابتك',ok:'صح!',correct:'✓ صح!',wrong:'✗ لسه',answer:'الإجابة',plain:'النص الأصلي (Plaintext)',cipher:'النص المشفر (Ciphertext)',score:'النتيجة',streak:'ورا بعض',best:'الأفضل',mast:'إتقان = 5 إجابات صح ورا بعض من غير تلميح.',allm:'خلصت كل الـ ciphers!',say:'قول:',cont:'كمّل',pt:'تمرن على الـ cipher ده ←',starts:'الإجابة بتبدأ بـ:',rev:'(الخطوات دي للتشفير، اعكسها عشان تفك.)',reset:'امسح التقدم',mastery:'الإتقان',gotit:'فهمتها ✓',learned:'اتعلمت ✓',rv:'راجع الـ cipher ده',ref:'جدول الحرف ↔ الرقم',lp:'اتعلم',keyl:'الـ Key',sure:'اضغط تاني للتأكيد',stp:'اعرض الخطوات'}};
@@ -183,6 +244,7 @@ function render(){
  $('learn').hidden=S.tab!=='learn';$('prac').hidden=S.tab!=='practice';
  if(S.tab==='learn')drawLearn();else{if(!cur)nextQ();drawPrac()}
 }
+const lsv=(a,v)=>a.map((x,i)=>`<li>${x}${v&&v[i]?`<pre class="dm">${v[i]}</pre>`:''}</li>`).join('');
 const azh=()=>[...A].map((ch,i)=>`<span><b>${ch}</b>${i}</span>`).join('');
 const tags=(o)=>`<div class="tags"><span class="pill">${o.ty}</span><span class="pill"><i>${t('keyl')}</i>${o.k}</span></div>`;
 function drawLearn(){
@@ -192,7 +254,7 @@ function drawLearn(){
   return`<section class="card acc k-${c.id}${on?' open':''}" id="s-${c.id}"><button class="head" data-o="${c.id}" aria-expanded="${on}"><span class="num">${S.lrn[c.id]?'✓':i+1}</span><span class="hn"><b>${o.t}</b><span class="sub">${o.r}</span></span><span class="chev">▾</span></button>`+
   (on?`<div class="bd">${tags(o)}<p class="lead">${o.i}</p>
   <div class="seg">${[['e',t('enc')],['d',t('dec')],['x',u('x')]].map(([k,v])=>`<button data-lm="${k}" class="${lm===k?'on':''}">${v}</button>`).join('')}</div>
-  ${lm==='x'?`<pre>${c.x}</pre>`:`<ol class="steps">${ls(o[lm])}</ol>`}
+  ${lm==='x'?`<pre>${c.x}</pre>`:`<ol class="steps">${lsv(o[lm],c.v[lm])}</ol>`}
   <div class="btns"><button class="go" data-p="${c.id}">${t('pt')}</button><button data-lrn="${c.id}">${S.lrn[c.id]?t('learned'):t('gotit')}</button></div></div>`:'')+`</section>`}).join('')+
  `<section class="card"><b>${u('s')}</b>${C.map(c=>{const o=c[L];return`<div class="sr k-${c.id}"><span class="dot"></span><div><b>${o.t.split(' (')[0]}</b><div class="sub">${o.r}</div>${tags(o)}</div></div>`}).join('')}</section>
  <div style="text-align:center;margin-top:20px"><button class="go" data-tab="practice">${u('pr')}</button></div>`;
